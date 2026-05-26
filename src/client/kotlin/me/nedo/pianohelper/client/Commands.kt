@@ -1,0 +1,63 @@
+package me.nedo.pianohelper.client
+
+import com.mojang.brigadier.CommandDispatcher
+import com.mojang.brigadier.arguments.StringArgumentType
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
+import net.minecraft.network.chat.Component
+import java.io.File
+
+@Suppress("HasPlatformType")
+object Commands {
+    fun register(dispatcher: CommandDispatcher<FabricClientCommandSource>) {
+        dispatcher.register(
+            ClientCommandManager.literal("ph")
+                .then(PLAY_COMMAND)
+                .then(STOP_COMMAND)
+                .then(PAUSE_COMMAND)
+        )
+    }
+
+    val PLAY_COMMAND = ClientCommandManager.literal("play").then(
+        ClientCommandManager.argument("filename", StringArgumentType.string())
+            .suggests { _, builder ->
+                PianohelperClient.CONFIG_DIR
+                    .listFiles { it.isFile && it.name.endsWith(".nbs", ignoreCase = true) }
+                    ?.forEach { builder.suggest(it.nameWithoutExtension) }
+                builder.buildFuture()
+            }
+            .executes { ctx ->
+                val filename = StringArgumentType.getString(ctx, "filename")
+                if (!PianohelperClient.CONFIG_DIR.exists()) {
+                    PianohelperClient.CONFIG_DIR.mkdirs()
+                }
+
+                val nbsFile = File(
+                    PianohelperClient.CONFIG_DIR,
+                    if (filename.endsWith(".nbs")) filename else "$filename.nbs"
+                )
+
+                if (!nbsFile.exists()) {
+                    ctx.source.sendFeedback(Component.literal("§cFile not found in config/pianohelper/!"))
+                    return@executes 1
+                }
+
+                ctx.source.sendFeedback(Component.literal("§aPlaying: ${nbsFile.name}"))
+                MusicPlayer.playNbsFile(nbsFile)
+                1
+            }
+    )
+
+    val STOP_COMMAND = ClientCommandManager.literal("stop")
+        .executes { ctx ->
+            MusicPlayer.stop()
+            ctx.source.sendFeedback(Component.literal("§cPlayback stopped."))
+            1
+        }
+
+    val PAUSE_COMMAND = ClientCommandManager.literal("pause")
+        .executes { ctx ->
+            ctx.source.sendFeedback(Component.literal(MusicPlayer.togglePause()))
+            1
+        }
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "pianohelper",
+  "version": "${version}",
+  "name": "PianoHelper",
+  "description": "",
+  "authors": [],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/pianohelper/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "me.nedo.pianohelper.client.PianohelperClient"
+    ],
+    "main": [
+      "me.nedo.pianohelper.Pianohelper"
+    ]
+  },
+  "mixins": [
+    "pianohelper.mixins.json",
+    {
+      "config": "pianohelper.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-language-kotlin": ">=${kotlin_loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
