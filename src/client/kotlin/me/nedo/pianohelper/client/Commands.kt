@@ -15,6 +15,7 @@ object Commands {
                 .then(PLAY_COMMAND)
                 .then(STOP_COMMAND)
                 .then(PAUSE_COMMAND)
+                .then(PREVIEW_COMMAND)
         )
     }
 
@@ -60,4 +61,29 @@ object Commands {
             ctx.source.sendFeedback(Component.literal(MusicPlayer.togglePause()))
             1
         }
+
+    val PREVIEW_COMMAND = ClientCommandManager.literal("preview")
+        .executes { ctx ->
+            PianohelperClient.config = PianohelperClient.config.copy(showNextNotes = !PianohelperClient.config.showNextNotes)
+            ModConfig.save(PianohelperClient.config)
+            val status = if (PianohelperClient.config.showNextNotes) "§aon" else "§coff"
+            ctx.source.sendFeedback(Component.literal("§7Next-note preview: $status"))
+            1
+        }
+        .then(
+            ClientCommandManager.literal("on").executes { ctx ->
+                PianohelperClient.config = PianohelperClient.config.copy(showNextNotes = true)
+                ModConfig.save(PianohelperClient.config)
+                ctx.source.sendFeedback(Component.literal("§7Next-note preview: §aon"))
+                1
+            }
+        )
+        .then(
+            ClientCommandManager.literal("off").executes { ctx ->
+                PianohelperClient.config = PianohelperClient.config.copy(showNextNotes = false)
+                ModConfig.save(PianohelperClient.config)
+                ctx.source.sendFeedback(Component.literal("§7Next-note preview: §coff"))
+                1
+            }
+        )
 }

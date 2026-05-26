@@ -9,7 +9,8 @@ import net.minecraft.util.ARGB
 
 object BlockHighlightRenderer {
 
-    fun render(context: WorldRenderContext, positions: Set<BlockPos>) {
+    fun render(context: WorldRenderContext, positions: Set<BlockPos>, r: Float, g: Float, b: Float, a: Float = 0.3f) {
+        if (positions.isEmpty()) return
         val consumers = context.consumers() ?: return
         val cam = context.worldState().cameraRenderState.pos
         val poseStack = context.matrices()
@@ -22,13 +23,9 @@ object BlockHighlightRenderer {
         for (pos in positions) {
             renderFilledBox(
                 poseStack, buffer,
-                pos.x.toDouble(),
-                pos.y.toDouble(),
-                pos.z.toDouble(),
-                (pos.x + 1).toDouble(),
-                (pos.y + 1).toDouble(),
-                (pos.z + 1).toDouble(),
-                0f, 1f, 0f, 0.3f
+                pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble(),
+                (pos.x + 1).toDouble(), (pos.y + 1).toDouble(), (pos.z + 1).toDouble(),
+                r, g, b, a
             )
         }
 

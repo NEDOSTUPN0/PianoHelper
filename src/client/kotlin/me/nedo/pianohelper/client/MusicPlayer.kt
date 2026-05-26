@@ -13,8 +13,8 @@ object MusicPlayer {
     @Volatile private var isPlaying = false
     @Volatile private var isPaused = false
 
-    // Позиции блоков которые нужно подсветить в текущий момент
     @Volatile var activePositions: Set<BlockPos> = emptySet()
+    @Volatile var nextPositions: Set<BlockPos> = emptySet()
 
     private val noteToRel = mapOf(
         0  to Triple(0, 2, -4),  1  to Triple(1, 1, -4),   2  to Triple(2, 2, -4),
@@ -27,10 +27,19 @@ object MusicPlayer {
         21 to Triple(-3, 2, -3), 22 to Triple(-2, 1, -4),  23 to Triple(-1, 1, -4)
     )
 
+    private fun notesToPositions(notes: List<NbsNote>, baseX: Int, baseY: Int, baseZ: Int): Set<BlockPos> =
+        notes.mapNotNull { note ->
+            var mcNote = (note.key - 33) % 25
+            if (mcNote > 23) mcNote = 23
+            val rel = noteToRel[mcNote] ?: return@mapNotNull null
+            BlockPos(baseX + rel.first, baseY + rel.second, baseZ + rel.third)
+        }.toSet()
+
     fun stop() {
         isPlaying = false
         isPaused = false
         activePositions = emptySet()
+        nextPositions = emptySet()
     }
 
     fun togglePause(): String {
@@ -106,14 +115,19 @@ object MusicPlayer {
                 client.execute {
                     val p = client.player ?: return@execute
 
-                    // Обновляем подсвечиваемые позиции
                     if (chord != null) {
-                        activePositions = chord.mapNotNull { note ->
-                            var mcNote = (note.key - 33) % 25
-                            if (mcNote > 23) mcNote = 23
-                            val rel = noteToRel[mcNote] ?: return@mapNotNull null
-                            BlockPos(baseX + rel.first, baseY + rel.second, baseZ + rel.third)
-                        }.toSet()
+                        activePositions = notesToPositions(chord, baseX, baseY, baseZ)
+                    }
+
+                    // Find next non-empty tick for preview
+                    var nextTick = currentTick + 1
+                    while (nextTick <= song.length && !chordMap.containsKey(nextTick)) {
+                        nextTick++
+                    }
+                    nextPositions = if (nextTick <= song.length) {
+                        notesToPositions(chordMap[nextTick]!!, baseX, baseY, baseZ)
+                    } else {
+                        emptySet()
                     }
 
                     // Прогресс-бар
@@ -141,6 +155,7 @@ object MusicPlayer {
             isPlaying = false
             isPaused = false
             activePositions = emptySet()
+            nextPositions = emptySet()
         }.start()
     }
 }

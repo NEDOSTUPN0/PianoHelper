@@ -10,20 +10,23 @@ import java.io.File
 
 class PianohelperClient : ClientModInitializer {
     override fun onInitializeClient() {
+        config = ModConfig.load()
         CONFIG_DIR.mkdirs()
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> MusicPlayer.stop() }
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             Commands.register(dispatcher)
         }
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register { context: WorldRenderContext ->
-            val positions = MusicPlayer.activePositions
-            if (positions.isNotEmpty()) {
-                BlockHighlightRenderer.render(context, positions)
+            BlockHighlightRenderer.render(context, MusicPlayer.activePositions, 0f, 1f, 0f)
+            if (config.showNextNotes) {
+                BlockHighlightRenderer.render(context, MusicPlayer.nextPositions, 1f, 0.55f, 0f)
             }
         }
     }
 
     companion object {
+        var config: ModConfig = ModConfig()
+
         val CONFIG_DIR: File by lazy {
             FabricLoader.getInstance().configDir.resolve("pianohelper").toFile()
         }
