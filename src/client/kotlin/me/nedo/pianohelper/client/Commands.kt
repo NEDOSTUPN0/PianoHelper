@@ -1,6 +1,7 @@
 package me.nedo.pianohelper.client
 
 import com.mojang.brigadier.CommandDispatcher
+import com.mojang.brigadier.arguments.FloatArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
@@ -16,6 +17,7 @@ object Commands {
                 .then(STOP_COMMAND)
                 .then(PAUSE_COMMAND)
                 .then(PREVIEW_COMMAND)
+                .then(SPEED_COMMAND)
         )
     }
 
@@ -85,5 +87,21 @@ object Commands {
                 ctx.source.sendFeedback(Component.literal("§7Next-note preview: §coff"))
                 1
             }
+        )
+
+    val SPEED_COMMAND = ClientCommandManager.literal("speed")
+        .executes { ctx ->
+            val pct = (MusicPlayer.speed * 100).toInt()
+            ctx.source.sendFeedback(Component.literal("§7Speed: §e${pct}%"))
+            1
+        }
+        .then(
+            ClientCommandManager.argument("percent", FloatArgumentType.floatArg(1f, 1000f))
+                .executes { ctx ->
+                    val pct = FloatArgumentType.getFloat(ctx, "percent")
+                    MusicPlayer.speed = pct / 100f
+                    ctx.source.sendFeedback(Component.literal("§7Speed set to §e${pct.toInt()}%"))
+                    1
+                }
         )
 }

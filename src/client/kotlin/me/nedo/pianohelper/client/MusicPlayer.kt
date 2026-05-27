@@ -15,6 +15,7 @@ object MusicPlayer {
 
     @Volatile var activePositions: Set<BlockPos> = emptySet()
     @Volatile var nextPositions: Set<BlockPos> = emptySet()
+    @Volatile var speed: Float = 1f
 
     private val noteToRel = mapOf(
         0  to Triple(0, 2, -4),  1  to Triple(1, 1, -4),   2  to Triple(2, 2, -4),
@@ -40,6 +41,10 @@ object MusicPlayer {
         isPaused = false
         activePositions = emptySet()
         nextPositions = emptySet()
+    }
+
+    fun resetSpeed() {
+        speed = 1f
     }
 
     fun togglePause(): String {
@@ -97,7 +102,7 @@ object MusicPlayer {
                 if (!isPlaying) break
 
                 // Точное ожидание тика
-                val targetNano = startTime + (tick * tickSeconds * 1_000_000_000).toLong()
+                val targetNano = startTime + (tick * tickSeconds * 1_000_000_000 / speed).toLong()
                 while (isPlaying && !isPaused) {
                     val remaining = targetNano - System.nanoTime()
                     if (remaining <= 0) break
